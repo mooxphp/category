@@ -18,12 +18,12 @@
     ],
     "require": {
         "codewithdennis/filament-select-tree": "4.x",
-        "moox/core": "5.3.0",
-        "moox/localization": "5.3.0",
+        "moox/core": "5.3.1",
+        "moox/localization": "5.3.1",
         "kalnoy/nestedset": "^7.0",
-        "moox/flag-icons-circle": "5.3.0",
-        "moox/slug": "5.3.0",
-        "moox/tree": "5.3.0"
+        "moox/flag-icons-circle": "5.3.1",
+        "moox/slug": "5.3.1",
+        "moox/tree": "5.3.1"
     },
     "autoload": {
         "psr-4": {
@@ -73,7 +73,7 @@
     },
     "prefer-stable": true,
     "require-dev": {
-        "moox/devtools": "5.3.0"
+        "moox/devtools": "5.3.1"
     },
     "config": {
         "allow-plugins": {
