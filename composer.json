@@ -18,16 +18,18 @@
     ],
     "require": {
         "codewithdennis/filament-select-tree": "4.x",
-        "moox/core": "5.0.12",
-        "moox/localization": "5.0.12",
-        "kalnoy/nestedset": "^6.0",
-        "moox/flag-icons-circle": "5.0.12",
-        "moox/slug": "5.0.12"
+        "moox/core": "5.3.0",
+        "moox/localization": "5.3.0",
+        "kalnoy/nestedset": "^7.0",
+        "moox/flag-icons-circle": "5.3.0",
+        "moox/slug": "5.3.0",
+        "moox/tree": "5.3.0"
     },
     "autoload": {
         "psr-4": {
             "Moox\\Category\\": "src",
-            "Moox\\Category\\Database\\Factories\\": "database/factories"
+            "Moox\\Category\\Database\\Factories\\": "database/factories",
+            "Moox\\Category\\Database\\Seeders\\": "database/seeders"
         }
     },
     "extra": {
@@ -71,7 +73,7 @@
     },
     "prefer-stable": true,
     "require-dev": {
-        "moox/devtools": "*"
+        "moox/devtools": "5.3.0"
     },
     "config": {
         "allow-plugins": {

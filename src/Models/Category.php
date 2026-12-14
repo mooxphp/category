@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Kalnoy\Nestedset\NodeTrait;
 use Moox\Category\Database\Factories\CategoryFactory;
 use Moox\Core\Entities\Items\Draft\BaseDraftModel;
+use Moox\Core\Models\Concerns\HasScopedModel;
 use Moox\Localization\Models\Localization;
 use Moox\Media\Traits\HasMediaUsable;
 use Override;
@@ -38,16 +39,18 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
- * @property-read Collection<int, \Moox\Category\Models\Category> $children
- * @property-read Collection<int, \Moox\Category\Models\Category> $ancestors
- * @property-read \Moox\Category\Models\Category|null $parent
+ * @property-read Collection<int, Category> $children
+ * @property-read Collection<int, Category> $ancestors
+ * @property-read Category|null $parent
  *
  * @method static CategoryFactory factory($count = null, $state = [])
+ * @method static void fixTree()
  */
 class Category extends BaseDraftModel implements HasMedia
 {
     use HasFactory;
     use HasMediaUsable;
+    use HasScopedModel;
     use InteractsWithMedia;
     use NodeTrait;
     use SoftDeletes;
@@ -88,6 +91,7 @@ class Category extends BaseDraftModel implements HasMedia
         'is_active' => 'boolean',
         'weight' => 'integer',
         'count' => 'integer',
+        'image' => 'json',
         'basedata' => 'json',
         'due_at' => 'datetime',
         'uuid' => 'string',
@@ -143,19 +147,19 @@ class Category extends BaseDraftModel implements HasMedia
     public function getDisplayTitleAttribute(): string
     {
         $defaultLocalization = Localization::where('is_default', true)->first();
-        $mainLocale = $defaultLocalization?->locale_variant ?? config('app.locale', 'en');
+        $mainLocale = $defaultLocalization !== null
+            ? ($defaultLocalization->locale_variant ?? config('app.locale', 'en'))
+            : config('app.locale', 'en');
         $currentLocale = request()->query('lang') ?? $mainLocale;
 
-        if (method_exists($this, 'translate')) {
-            $translation = $this->translate($currentLocale);
-            if ($translation && ! empty($translation->title)) {
-                return $translation->title;
-            }
+        $translation = $this->translate($currentLocale);
+        if ($translation && ! empty($translation->title)) {
+            return $translation->title;
+        }
 
-            $mainTranslation = $this->translate($mainLocale);
-            if ($mainTranslation && ! empty($mainTranslation->title)) {
-                return $mainTranslation->title.' ('.$mainLocale.')';
-            }
+        $mainTranslation = $this->translate($mainLocale);
+        if ($mainTranslation && ! empty($mainTranslation->title)) {
+            return $mainTranslation->title.' ('.$mainLocale.')';
         }
 
         return $this->attributes['title'] ?? ('ID: '.$this->id);

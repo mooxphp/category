@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Moox\Category\Moox\Entities\Categories\Category;
+namespace Moox\Category\Resources;
 
 use CodeWithDennis\FilamentSelectTree\SelectTree;
 use Filament\Forms\Components\ColorPicker;
@@ -21,13 +21,16 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 use Moox\Category\Models\Category;
-use Moox\Category\Moox\Entities\Categories\Category\Resources\CategoryResource\Pages\CreateCategory;
-use Moox\Category\Moox\Entities\Categories\Category\Resources\CategoryResource\Pages\EditCategory;
-use Moox\Category\Moox\Entities\Categories\Category\Resources\CategoryResource\Pages\ListCategories;
-use Moox\Category\Moox\Entities\Categories\Category\Resources\CategoryResource\Pages\ViewCategory;
+use Moox\Category\Resources\CategoryResource\Pages\CreateCategory;
+use Moox\Category\Resources\CategoryResource\Pages\EditCategory;
+use Moox\Category\Resources\CategoryResource\Pages\ListCategories;
+use Moox\Category\Resources\CategoryResource\Pages\ViewCategory;
 use Moox\Core\Entities\Items\Draft\BaseDraftResource;
+use Moox\Core\Support\Resources\Concerns\HasScopedChildResource;
+use Moox\Core\Traits\InteractsWithAuditResourceRelations;
 use Moox\Core\Traits\Tabs\HasResourceTabs;
 use Moox\Localization\Filament\Tables\Columns\TranslationColumn;
 use Moox\Media\Forms\Components\MediaPicker;
@@ -37,6 +40,8 @@ use Override;
 class CategoryResource extends BaseDraftResource
 {
     use HasResourceTabs;
+    use HasScopedChildResource;
+    use InteractsWithAuditResourceRelations;
 
     protected static ?string $model = Category::class;
 
@@ -90,13 +95,15 @@ class CategoryResource extends BaseDraftResource
                                         relationship: 'parent',
                                         titleAttribute: 'title',
                                         parentAttribute: 'parent_id',
-                                        modifyQueryUsing: fn (Builder $query, $get) => $query->where('id', '!=', $get('id'))
+                                        modifyQueryUsing: fn (Builder $query, $get) => static::scopeQuery(
+                                            $query->where('id', '!=', $get('id'))
+                                        )
                                     )
                                     ->label('Parent Category')
                                     ->searchable()
                                     ->disabledOptions(fn ($get): array => [$get('id')])
                                     ->enableBranchNode()
-                                    ->visible(fn () => Category::count() > 0),
+                                    ->visible(fn () => static::scopeQuery(Category::query())->count() > 0),
                                 Grid::make(2)
                                     ->schema([
                                         static::getFooterActions()->columnSpan(1),
@@ -113,10 +120,11 @@ class CategoryResource extends BaseDraftResource
                                         TextInput::make('weight')->numeric(),
                                         TextInput::make('count')
                                             ->disabled()
-                                            ->visible(fn ($livewire, $record): bool => ($record && $livewire instanceof EditCategory) || ($record && $livewire instanceof ViewCategory)),
+                                            ->visible(fn (?Model $record): bool => filled($record)),
                                     ]),
                                 Section::make('')
                                     ->schema([
+                                        static::getScopeSelectField(),
                                         static::getTranslationStatusSelect(),
                                         static::getPublishDateField(),
                                         static::getUnpublishDateField(),
@@ -161,6 +169,7 @@ class CategoryResource extends BaseDraftResource
                     ->boolean()
                     ->label('Active')
                     ->sortable(),
+                static::getScopeTableColumn(),
                 TextColumn::make('description')
                     ->limit(50)
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -251,14 +260,6 @@ class CategoryResource extends BaseDraftResource
     }
 
     #[Override]
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
-    }
-
-    #[Override]
     public static function getPages(): array
     {
         return [
@@ -289,25 +290,12 @@ class CategoryResource extends BaseDraftResource
     }
 
     #[Override]
-    public static function getNavigationLabel(): string
-    {
-        return config('category.resources.category.plural');
-    }
-
-    #[Override]
     public static function getBreadcrumb(): string
     {
         return config('category.resources.category.single');
     }
 
-    #[Override]
-    public static function shouldRegisterNavigation(): bool
-    {
-        return true;
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): ?string
+    protected static function resolveDefaultNavigationGroup(): ?string
     {
         return config('category.navigation_group');
     }
